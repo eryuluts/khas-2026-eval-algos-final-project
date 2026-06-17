@@ -1,0 +1,1130 @@
+# Inspection of zenado data
+# paper link: https://www.nature.com/articles/s41588-021-00911-1
+# author: Eray Ulutas
+
+```{r libraries}
+library(dplyr)
+library(tidyr)
+```
+
+```{r helper-functions}
+
+# Divide each matrix element by its column sum. Then multiply by a scale factor.
+# This is done for normalizing cell sequencing depth. The idea is that
+# the total expression measured from a cell should be related to
+# sequencing success of that cell. By normalizing each gene count by 
+# the total number of genes we can decrease the error caused by
+# technical sequencing depth problems.
+#
+# There are some shortcoming with this method. It assumes all genes
+# gets affected the same, proportionaly to sequencing depth.
+col_normalize <- function(data_matrix, scale_factor)
+{
+    Matrix::colScale(data_matrix, 1 / Matrix::colSums(data_matrix)) * scale_factor
+}
+
+# Log normalize. log2(1 + x) applied element wise only to non zero elements. Since log(1 + 0) = 0, 0 elements undergoes no change and there is no need to touch them.
+log2_1p_transform <- function(data_matrix)
+{
+    data_matrix@x <- log2(data_matrix@x + 1)
+    return(data_matrix)
+}
+
+# calculate gini coefficient for the vector
+calc_gini <- function(x)
+{
+    if (sum(x) == 0) return(0)
+
+    x <- sort(x)
+    n <- length(x)
+
+    # standard gini formula
+    sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))
+}
+
+# Find high variable features with cov_groups method:
+# 1. take each gene’s mean_expr and cov
+# 2. split genes into bins by average expression
+# 3. within each bin, z-score the cov
+# 4. mark genes with unusually high cov in their own expression bin as HVF
+# So this function is trying to answer:
+# "Among genes with similar average expression, which ones are more variable than expected?""
+#
+# Why this makes sense biologically/statistically?
+# Genes with different average expression live on different noise scales.
+# For example:
+# - a very weakly expressed gene can have weird-looking variation due to sparsity
+# - a very highly expressed gene can have larger raw variance just because counts are bigger
+# So comparing all genes directly by raw variance or raw COV would be unfair.
+# This method says: compare each gene only to genes with similar mean expression.
+#
+# return value: data.table(feats, nr_cells, total_expr, mean_expr, sd,gini, cov, expr_groups, cov_group_zscore, hvf)
+calc_cov_group_hvf <- function(
+    expr_values,
+    expression_threshold = 0,
+    nr_expression_groups = 20,
+    zscore_threshold = 1.5)
+{
+    expr_stats <- data.table::data.table(
+        feats = rownames(expr_values),
+        nr_cells = Matrix::rowSums(expr_values > expression_threshold),
+        total_expr = Matrix::rowSums(expr_values),
+        mean_expr = Matrix::rowMeans(expr_values),
+        sd = apply(expr_values, 1, sd),
+        gini = apply(expr_values, 1, calc_gini)
+    )
+    expr_stats[, cov := (sd / mean_expr)]
+
+    nr_expression_groups <- 20
+    steps <- 1 / nr_expression_groups
+    prob_sequence <- seq(0, 1, steps)
+    prob_sequence[length(prob_sequence)] <- 1 # Make sure probabilities add up to 1. In case of floating point errors.
+
+    # Find cut points to create equal sized bins.
+    expr_means <- expr_stats$mean_expr
+    expr_group_breaks <- stats::quantile(
+        expr_means[expr_means > 0], # use only positive means while building cut points.
+        probs = prob_sequence
+    )
+    expr_group_breaks[[1]] <- 0 # set first break to 0.
+
+    expr_groups <- cut(
+        x = expr_stats$mean_expr,
+        breaks = expr_group_breaks,
+        labels = paste0("group_", seq_len(nr_expression_groups)),
+        include.lowest = TRUE
+    )
+
+    expr_stats[, expr_groups := expr_groups]
+    expr_stats[, cov_group_zscore := scale(cov), by = expr_groups]
+    expr_stats[, hvf := ifelse(cov_group_zscore > zscore_threshold, "yes", "no")]
+    return(expr_stats)
+}
+
+linear_rescale <- function(x, to)
+{
+    xmin <- min(x)
+    xmax <- max(x)
+    to[1] + ((x - xmin) / (xmax - xmin) * (to[2] - to[1]))
+}
+
+# 1. group by factor levels
+# 2. compute the average in each group
+avg_by_level <- function(data, factor)
+{
+    # compute sum by level
+    A <- Matrix::sparseMatrix(
+        i = seq_along(factor),
+        j = as.integer(factor),
+        x = 1
+    )
+    sum_by_level <- data %*% A
+
+    # compute average by level
+    counts <- tabulate(as.integer(factor), nbins = nlevels(factor))
+    B <- Matrix::Diagonal(x = 1 / counts)
+    avg_by_level <- sum_by_level %*% B
+
+    colnames(avg_by_level) <- levels(factor)
+    return(avg_by_level)
+}
+
+# For each cluster in {c1, c2, c3, c4}
+# Compute one vs all gini coefficient:
+# - gini for c1 is gini{c1, (c2 + c3 + c4) / 3}
+# - gini for c2 is gini{c2, (c1 + c3 + c4) / 3}
+# - ...
+find_markers_gini_one_vs_all <- function(
+    data,
+    factor,
+    detection_threshold = 0,
+    min_avg_expression = 0.5,
+    min_avg_detection = 0.5,
+    rank_score = 1.0,
+    min_feats = 10)
+{
+    expression_matrix <- data
+    detection_matrix <- data > detection_threshold
+
+    unique_clusters <- levels(factor)
+    result_list <- lapply(
+        unique_clusters,
+        function(selected_cluster) {
+            pairwise_factor <- as.factor(ifelse(factor == selected_cluster, "selected", "other"))
+
+            avg_expression <- avg_by_level(expression_matrix, pairwise_factor)
+            expression_dt <- data.table::data.table(
+                feats = rownames(avg_expression),
+                target = avg_expression[, "selected"],
+                others = avg_expression[, "other"]
+            )
+            expression_dt <- data.table::melt(
+                expression_dt,
+                id.vars = "feats",
+                variable.name = "cluster",
+                value.name = "expression"
+            )
+            expression_dt[, expression_gini := calc_gini(expression), by = feats]
+
+
+            avg_detection <- avg_by_level(detection_matrix, pairwise_factor)
+            detection_dt <- data.table::data.table(
+                feats = rownames(avg_detection),
+                target = avg_detection[, "selected"],
+                others = avg_detection[, "other"]
+            )
+            detection_dt <- data.table::melt(
+                detection_dt,
+                id.vars = "feats",
+                variable.name = "cluster",
+                value.name = "detection"
+            )
+            detection_dt[, detection_gini := calc_gini(detection), by = feats]
+
+            dt <- cbind(
+                expression_dt,
+                detection_dt[, .(detection, detection_gini)]
+            )
+            
+            dt[, expression_rank := rank(-expression), by = feats]
+            dt[, expression_rank := linear_rescale(
+                expression_rank,
+                to = c(1.0, 0.1)
+            ), by = cluster]
+
+            dt[, detection_rank := rank(-detection), by = feats]
+            dt[, detection_rank := linear_rescale(
+                detection_rank,
+                to = c(1.0, 0.1)
+            ), by = cluster]
+
+            dt[, comb_score := (expression_gini * expression_rank) * (detection_gini * detection_rank)]
+            data.table::setorder(dt, cluster, -comb_score)
+            dt[, comb_rank := seq_len(.N), by = cluster]
+
+            dt <- dt[comb_rank <= min_feats | (expression_rank <= rank_score & detection_rank <= rank_score)]
+            dt <- dt[comb_rank <= min_feats | (expression > min_avg_expression & detection > min_avg_detection)]
+            data.table::setorder(dt, cluster, comb_rank)
+
+            # rename cluster column name
+            dt <- dt[, cluster := gsub(x = cluster, "target", selected_cluster)]
+            dt <- dt[cluster == selected_cluster]
+            return(dt)
+        }
+    )
+
+    return(do.call("rbind", result_list))
+}
+
+# For each cluster in {c1, c2, c3, c4}
+# Compute one vs all gini coefficient:
+# - gini for c1 is gini{c1, (c2 + c3 + c4) / 3}
+# - gini for c2 is gini{c2, (c1 + c3 + c4) / 3}
+# - ...
+find_markers_gini <- function(
+    data,
+    factor,
+    detection_threshold = 0,
+    min_avg_expression = 0.5,
+    min_avg_detection = 0.5,
+    rank_score = 1.0,
+    min_feats = 10)
+{
+    expression_matrix <- data
+    detection_matrix <- data > detection_threshold
+
+    avg_expression <- avg_by_level(expression_matrix, factor)
+    avg_detection <- avg_by_level(detection_matrix, factor)
+    dt <- data.table::data.table(
+        feats = rownames(expression_matrix),
+        expression_gini_between = apply(avg_expression, 1, calc_gini),
+        detection_gini_between = apply(avg_detection, 1, calc_gini)
+    )
+    
+    levels <- levels(factor)
+    for (level in levels)
+    {
+        expression_in_level <- expression_matrix[, factor == level]
+        detection_in_level <- detection_matrix[, factor == level]
+        expression_gini_within <- apply(expression_in_level, 1, calc_gini)
+        detection_gini_within <- apply(detection_in_level, 1, calc_gini)
+
+        level_name <- gsub(" ", "", level)
+        dt[, paste0("exp_gini_within_", level_name) := expression_gini_within]
+        dt[, paste0("det_gini_within_", level_name) := detection_gini_within]
+    }
+
+    dt <- dt[complete.cases(dt), ]
+    prod_within_ginis <- apply(dt[, 4:ncol(dt)], 1, prod)
+    dim(prod_within_ginis)
+    dt[, comb_score := expression_gini_between * detection_gini_between / prod_within_ginis, ]
+    dt <- dt[order(-comb_score), ]
+    return(dt)
+}
+
+```
+
+```{r set-parameters}
+{
+# DATA INFO:
+# Data contains scRNA-seq counts from tissues from 
+# taken from different patients.
+
+# Visium 10x Parameters
+
+
+# scRNA-Seq Parameters
+scrna_matrix_file_path <- "./zenado-dataset/scrna-seq-data/SCP1039/expression/5f1936d7771a5b0dbb904757/matrix.mtx.gz"
+scrna_barcodes_file_path <- "./zenado-dataset/scrna-seq-data/SCP1039/expression/5f1936d7771a5b0dbb904757/barcodes.tsv.gz"
+scrna_features_file_path <- "./zenado-dataset/scrna-seq-data/SCP1039/expression/5f1936d7771a5b0dbb904757/features.tsv.gz"
+scrna_metadata_file_path <- "./zenado-dataset/scrna-seq-data/SCP1039/metadata/Whole_miniatlas_meta.csv"
+
+
+scrna_matrix_file_path <- "zenado-dataset/scrna-seq-data/SCP1039/other/BrCa_Atlas_Count_out/matrix.mtx.gz"
+scrna_barcodes_file_path <- "zenado-dataset/scrna-seq-data/SCP1039/other/BrCa_Atlas_Count_out/barcodes.tsv.gz"
+scrna_features_file_path <- "zenado-dataset/scrna-seq-data/SCP1039/other/BrCa_Atlas_Count_out/features.tsv.gz"
+scrna_metadata_file_path <- "./zenado-dataset/scrna-seq-data/SCP1039/metadata/Whole_miniatlas_meta.csv"
+
+}
+```
+
+```{r initialize-data}
+scrna_data_matrix <- Matrix::readMM(scrna_matrix_file_path)
+cell_barcodes <- read.table(scrna_barcodes_file_path, sep = "\t")
+gene_names <- read.table(scrna_features_file_path, sep = "\t")
+rownames(scrna_data_matrix) <- gene_names$V1
+colnames(scrna_data_matrix) <- cell_barcodes$V1
+
+scrna_metadata <- read.table(scrna_metadata_file_path, sep = ",", row.names = 1, header = 1)
+scrna_metadata <- scrna_metadata[-1, ] # remove data type row
+if (!identical(colnames(scrna_data_matrix), rownames(scrna_metadata))) stop("Count matrix columns and metadata rows should match.")
+
+# filter for patient
+patients <- unique(scrna_metadata$Patient)
+patient_cells <- setNames(
+  lapply(patients, function(patient_id) {
+    rownames(scrna_metadata)[scrna_metadata$Patient == patient_id]
+  }),
+  patients)
+  
+scrna_data_matrix_patient <- scrna_data_matrix[, patient_cells[["CID44971"]]]
+scrna_metadata_patient <- scrna_metadata[patient_cells[["CID44971"]], ]
+
+
+cluster_labels <- scrna_metadata_patient$celltype_major
+ord_clusters <- order(cluster_labels)
+
+scrna_data_matrix_patient_cluster_order <- scrna_data_matrix_patient[, ord_clusters]
+```
+
+```{r nsga-ii}
+# Problem Definition
+# Individual: Gene Panel = {g1, g2, ...}
+
+# create a random gene panel
+create_random_panel <- function(gene_names, min_panel_size = 2, max_panel_size = 10)
+{
+    # by default sample() samples without replacement.
+    panel_size <- sample(min_panel_size:max_panel_size, 1)
+    sample(gene_names, panel_size)
+}
+
+# Panel Score
+# Average expression of panel genes.
+compute_panel_scores <- function(expression_matrix, gene_panel)
+{
+    panel_scores <- Matrix::colMeans(expression_matrix[gene_panel, , drop = FALSE])
+    return(panel_scores)
+}
+
+# Objective Functions
+# NOTE: All objectives to be maximized.
+# -----------------------------------------------------------
+
+# Objective 1: Separation Objective
+# Meaning: Gene panel expressed more in the target cluster 
+# compared to other clusters.
+compute_separation_score <- function(panel_scores, cluster_labels, target_cluster)
+{
+    target_scores <- panel_scores[cluster_labels == target_cluster]
+    other_scores <- panel_scores[cluster_labels != target_cluster]
+    mean(target_scores) - mean(other_scores)
+}
+
+# Objective 2: Detection
+# Meaning: Faction of target cells with panel score higher than 
+# detection threshold.
+compute_detection_score <- function(panel_scores, cluster_labels, target_cluster, detection_threshold = 0)
+{
+    target_scores <- panel_scores[cluster_labels == target_cluster]
+    target_detection <- target_scores > detection_threshold
+    sum(target_detection) / length(target_detection)
+}
+
+# Objective 3: Uniformity
+# Meaning: Gene panel is expressed uniformly by the cells in
+# target cluster.
+# TODO: Answer why uniformity is important.
+compute_uniformity_score <- function(panel_scores, cluster_labels, target_cluster)
+{
+    target_scores <- panel_scores[cluster_labels == target_cluster]
+    1 - calc_gini(target_scores)
+}
+
+# Objective 4: Interpretability
+# Meaning: As the size of the gene panel it becomes easier to 
+# interpret biologically. It is easier to keep track of smaller 
+# gene panels.
+compute_interpretability_score <- function(gene_panel)
+{
+    -length(gene_panel)
+}
+# -----------------------------------------------------------
+
+# Variation Operators
+# -----------------------------------------------------------
+
+# crossover: combine genes from two parents
+crossover_panel <- function(parent1, parent2, min_panel_size, max_panel_size)
+{
+    pool <- unique(c(parent1, parent2))
+    # sample(2:2, 1) doesn't work as expected.
+    # Because of that this case should be handled specially.
+    if (length(pool) == min_panel_size) return(pool)
+
+    child_size <- sample(min_panel_size:min(max_panel_size, length(pool)), 1)
+    sample(pool, child_size)
+}
+
+# mutation: add, remove, or replace a gene
+mutate_panel <- function(
+    panel,
+    candidate_genes,
+    min_panel_size,
+    max_panel_size,
+    mutation_rate)
+{
+    if (runif(1) > mutation_rate) return(panel)
+
+    move <- sample(
+      c("add", "remove", "replace"),
+      size = 1,
+      prob = c(0.15, 0.15, 0.7))
+
+    if (move == "add" && length(panel) < max_panel_size)
+    {
+        new_gene <- sample(setdiff(candidate_genes, panel), 1)
+        panel <- c(panel, new_gene)
+    }
+
+    if (move == "remove" && length(panel) > min_panel_size)
+    {
+        panel <- sample(panel, length(panel) - 1)
+    }
+
+    if (move == "replace")
+    {
+        remove_gene <- sample(panel, 1)
+        new_gene <- sample(setdiff(candidate_genes, panel), 1)
+        panel <- c(setdiff(panel, remove_gene), new_gene)
+    }
+
+    panel
+}
+# -----------------------------------------------------------
+
+
+# Evaluate a panel
+evaluate_panel <- function(panel, expression_matrix, cluster_labels, target_cluster)
+{
+    panel_scores <- compute_panel_scores(expression_matrix, panel)
+    separation <- compute_separation_score(panel_scores, cluster_labels, target_cluster)
+    detection <- compute_detection_score(panel_scores, cluster_labels, target_cluster, detection_threshold = 0)
+    uniformity <- compute_uniformity_score(panel_scores, cluster_labels, target_cluster)
+    interpretability <- compute_interpretability_score(panel)
+    c(
+        separation = separation,
+        detection = detection,
+        uniformity = uniformity,
+        interpretability = interpretability
+    )
+}
+
+evaluate_panel2 <- function(panel, expression_matrix, cluster_labels, target_cluster, detection_threshold = 0)
+{
+    panel_scores <- compute_panel_scores(expression_matrix, panel)
+    target_scores <- panel_scores[cluster_labels == target_cluster]
+    other_scores <- panel_scores[cluster_labels != target_cluster]
+
+    # 1. Target-vs-next-highest-cluster margin
+    cluster_means <- tapply(panel_scores, cluster_labels, mean, na.rm = TRUE)
+    target_mean <- as.numeric(cluster_means[as.character(target_cluster)])
+    other_cluster_means <- cluster_means[
+      names(cluster_means) != as.character(target_cluster)
+    ]
+    next_highest_mean <- max(other_cluster_means, na.rm = TRUE)
+    relative_next_margin <-
+      (target_mean - next_highest_mean) / 
+      (target_mean + next_highest_mean + 1e-8)
+
+    outside_mean <- mean(other_scores)
+    relative_one_vs_all <-
+      (target_mean - outside_mean) /
+      (target_mean + outside_mean + 1e-8)
+    
+    weight_global <- 0.5
+    weight_local <- 0.5
+    relative_separation_score <-
+      weight_local * relative_next_margin +
+      weight_global * relative_one_vs_all
+
+    # 2. Uniformity
+    # compute detection
+    target_detection <- target_scores > detection_threshold
+    detection_score <- sum(target_detection) / length(target_detection)
+    # compute uniformity
+    uniformity_score <- 1 - calc_gini(target_scores)
+    # compute joint coverage score
+    coverage_uniformity <- uniformity_score * detection_score
+
+    # 3. Interpretability
+    interpretability_score <- -length(panel)
+
+    # Penalty
+    # Separability penalty for small expressions
+    # We don't want to stuck with small mean difference gene sets.
+    min_difference_mean <- 5
+    separation_penalty <- 0
+    separation_score <- min(target_mean - next_highest_mean, target_mean - outside_mean)
+    if (separation_score < min_difference_mean)
+    {
+      separation_penalty <- (min_difference_mean - separation_score)^2
+    }
+
+    c(
+        separation = relative_separation_score - separation_penalty,
+        coverage_uniformity = coverage_uniformity - separation_penalty,
+        interpretability = interpretability_score - separation_penalty)
+}
+
+# Initialize random population
+initialize_population <- function(
+    candidate_genes,
+    population_size,
+    min_panel_size = 2,
+    max_panel_size = 10) {
+  replicate(
+    population_size,
+    sample(candidate_genes, sample(min_panel_size:max_panel_size, 1)),
+    simplify = FALSE
+  )
+}
+
+# evaluate population
+evaluate_population <- function(
+    population,
+    expression_matrix,
+    cluster_labels,
+    target_cluster)
+{
+    obj <- t(sapply(
+        population,
+        evaluate_panel2,
+        expression_matrix = expression_matrix,
+        cluster_labels = cluster_labels,
+        target_cluster = target_cluster))
+    as.matrix(obj)
+}
+
+# Check if "a dominates b"
+# All objectives are maximized.
+check_domination <- function(a, b) {
+  all(a >= b) && any(a > b)
+}
+
+# Non-dominated sorting
+non_dominated_sort <- function(obj_mat) {
+  n <- nrow(obj_mat)
+  
+  domination_sets <- vector("list", n)  # number of individuals that element at index i dominates.
+  domination_counts <- integer(n) # number of individuals that dominate element at index i.
+  fronts <- list()
+  
+  front1 <- integer(0)
+  
+  for (p in seq_len(n)) {
+    domination_sets[[p]] <- integer(0)
+    domination_counts[p] <- 0
+    
+    for (q in seq_len(n)) {
+      if (p == q) next
+      
+      if (check_domination(obj_mat[p, ], obj_mat[q, ])) {
+        domination_sets[[p]] <- c(domination_sets[[p]], q)
+      } else if (check_domination(obj_mat[q, ], obj_mat[p, ])) {
+        domination_counts[p] <- domination_counts[p] + 1
+      }
+    }
+    
+    if (domination_counts[p] == 0) {
+      front1 <- c(front1, p)
+    }
+  }
+  
+  fronts[[1]] <- front1
+  i <- 1
+  while (length(fronts[[i]]) > 0) {
+    next_front <- integer(0)
+    
+    for (p in fronts[[i]]) {
+      for (q in domination_sets[[p]]) {
+        domination_counts[q] <- domination_counts[q] - 1
+        if (domination_counts[q] == 0) {
+          next_front <- c(next_front, q)
+        }
+      }
+    }
+    
+    i <- i + 1
+    fronts[[i]] <- unique(next_front)
+  }
+  
+  fronts[lengths(fronts) > 0]
+}
+
+# -----------------------------
+# Crowding distance
+# -----------------------------
+crowding_distance <- function(obj_mat, front) {
+  m <- ncol(obj_mat)
+  l <- length(front)
+  
+  distance <- rep(0, l)
+  names(distance) <- front
+  
+  if (l <= 2) {
+    distance[] <- Inf
+    return(distance)
+  }
+  
+  front_obj <- obj_mat[front, , drop = FALSE]
+  
+  for (j in seq_len(m)) {
+    values <- front_obj[, j]
+    ordered_indices <- order(values)
+    
+    distance[ordered_indices[1]] <- Inf
+    distance[ordered_indices[l]] <- Inf
+    
+    min_v <- min(values)
+    max_v <- max(values)
+    
+    if (max_v == min_v) next
+    
+    for (k in 2:(l - 1)) {
+      distance[ordered_indices[k]] <- distance[ordered_indices[k]] +
+        (values[ordered_indices[k + 1]] - values[ordered_indices[k - 1]]) / (max_v - min_v)
+    }
+  }
+  
+  distance
+}
+
+# Tournament selection
+# -----------------------------
+tournament_select <- function(population, ranks, crowding, tournament_size = 2) {
+  candidates <- sample(seq_along(population), tournament_size)
+  
+  best <- candidates[1]
+  
+  for (i in candidates[-1]) {
+    if (ranks[i] < ranks[best]) {
+      best <- i
+    } else if (ranks[i] == ranks[best] && crowding[i] > crowding[best]) {
+      best <- i
+    }
+  }
+  
+  population[[best]]
+}
+# -----------------------------
+
+rank_and_crowding <- function(obj_mat) {
+  fronts <- non_dominated_sort(obj_mat)
+  
+  ranks <- rep(Inf, nrow(obj_mat))
+  crowding <- rep(0, nrow(obj_mat))
+  
+  for (i in seq_along(fronts)) {
+    front <- fronts[[i]]
+    ranks[front] <- i
+    
+    cd <- crowding_distance(obj_mat, front)
+    crowding[as.integer(names(cd))] <- cd
+  }
+  
+  list(
+    fronts = fronts,
+    ranks = ranks,
+    crowding = crowding
+  )
+}
+
+
+run_nsga2 <- function(
+    expression_matrix,
+    cluster_labels,
+    target_cluster,
+    candidate_genes,
+    population_size = 100,
+    generations = 50,
+    min_panel_size = 1,
+    max_panel_size = 10,
+    mutation_rate = 0.3,
+    seed = 1,
+    checkpoint_file = "ea_checkpoint_latest.rds",
+    checkpoint_dir = "ea_generations",
+    resume = TRUE,
+    save_each_generation = TRUE)
+{  
+  set.seed(seed)
+
+  if (!dir.exists(checkpoint_dir)) {
+    dir.create(checkpoint_dir, recursive = TRUE)
+  }
+  
+  # Resume or initialize
+
+  if (resume && file.exists(checkpoint_file))
+  {
+    state <- load_ea_checkpoint(checkpoint_file)
+    population <- state$population
+    start_gen <- state$generation + 1
+    
+    trace_population <- state$trace_population
+    trace_offspring <- state$trace_offspring
+    trace_front1 <- state$trace_front1
+
+    cat("Resuming from existing checkpoint\n")
+  }
+  else
+  {
+    population <- initialize_population(
+      candidate_genes = candidate_genes,
+      population_size = population_size,
+      min_panel_size = min_panel_size,
+      max_panel_size = max_panel_size
+    )
+    start_gen <- 1
+
+    trace_population <- init_trace_matrix(candidate_genes)
+    trace_offspring <- init_trace_matrix(candidate_genes)
+    trace_front1 <- init_trace_matrix(candidate_genes)
+
+    cat("Starting new run\n")
+  }
+  
+  for (gen in start_gen:generations) {
+    # Save state
+    state <- list(
+      generation = gen,
+      population = population,
+      trace_population = trace_population,
+      trace_offspring = trace_offspring,
+      trace_front1 = trace_front1
+      )
+    save_ea_checkpoint(checkpoint_file, state)
+    if (save_each_generation) {
+      gen_file <- file.path(
+        checkpoint_dir,
+        sprintf("generation_%04d.rds", gen)
+      )
+      saveRDS(state, gen_file)
+    }
+
+    obj_mat <- evaluate_population(
+      population,
+      expression_matrix,
+      cluster_labels,
+      target_cluster
+    )
+
+    pop_counts <- count_gene_usage(population, candidate_genes)
+    trace_population <- append_trace_column(trace_population, pop_counts, gen_name = paste("gen_", gen))
+    
+    rc <- rank_and_crowding(obj_mat)
+
+    # Summarize generation
+    save_generation_summary(population, obj_mat, rc$fronts, gen)
+
+    offspring <- vector("list", population_size)
+    
+    for (i in seq_len(population_size)) {
+      p1 <- tournament_select(population, rc$ranks, rc$crowding)
+      p2 <- tournament_select(population, rc$ranks, rc$crowding)
+      
+      child <- crossover_panel(p1, p2, min_panel_size, max_panel_size)
+      child <- mutate_panel(child, candidate_genes, min_panel_size, max_panel_size, mutation_rate)
+
+      offspring[[i]] <- child
+    }
+
+    offspring_count <- count_gene_usage(offspring, candidate_genes)
+    trace_offspring <- append_trace_column(trace_offspring, offspring_count, gen_name = paste("gen_", gen))
+    
+    combined_pop <- c(population, offspring)
+
+    # Deduplication
+    combined_size <- length(combined_pop)
+    combined_pop <- deduplicate_population(combined_pop)
+    if(length(combined_size) < combined_size)
+    {
+      combined_pop <- refill_population(
+        combined_pop,
+        candidate_genes,
+        combined_size,
+        min_panel_size,
+        max_panel_size)
+    }
+
+    
+    combined_obj <- evaluate_population(
+      combined_pop,
+      expression_matrix,
+      cluster_labels,
+      target_cluster
+    )
+    
+    combined_rc <- rank_and_crowding(combined_obj)
+    
+    new_population <- list()
+    
+    for (front in combined_rc$fronts) {
+      if (length(new_population) + length(front) <= population_size) {
+        new_population <- c(new_population, combined_pop[front])
+      } else {
+        remaining <- population_size - length(new_population)
+        
+        cd <- combined_rc$crowding[front]
+        selected <- front[order(cd, decreasing = TRUE)[seq_len(remaining)]]
+        
+        new_population <- c(new_population, combined_pop[selected])
+        break
+      }
+    }
+    
+    population <- new_population
+    
+    if (gen %% 1 == 0) {
+      best_front_size <- length(combined_rc$fronts[[1]])
+      cat("Generation:", gen, "| Front 1 size:", best_front_size, "\n")
+    }
+
+    front1_population <- population[combined_rc$fronts[[1]]]
+    front1_count <- count_gene_usage(front1_population, candidate_genes)
+    trace_front1 <- append_trace_column(trace_front1, front1_count, gen_name = paste("gen_", gen))
+    
+    # plot number of touched genes
+    plot_cumulative_touched(trace_offspring, trace_population, trace_front1)
+  }
+  
+  final_obj <- evaluate_population(population, expression_matrix, cluster_labels, target_cluster)
+  final_rc <- rank_and_crowding(final_obj)
+  
+  pareto_idx <- final_rc$fronts[[1]]
+  
+  list(
+    population = population,
+    objectives = final_obj,
+    pareto_population = population[pareto_idx],
+    pareto_objectives = final_obj[pareto_idx, , drop = FALSE],
+    ranks = final_rc$ranks,
+    crowding = final_rc$crowding
+  )
+}
+
+
+# Unique Individuals
+panel_key <- function(panel) {
+  paste(sort(panel), collapse = "|")
+}
+
+deduplicate_population <- function(population, obj_mat = NULL) {
+  keys <- vapply(population, panel_key, character(1))
+  keep <- !duplicated(keys)
+  
+  population2 <- population[keep]
+  
+  if (is.null(obj_mat)) {
+    return(population2)
+  }
+  
+  obj_mat2 <- obj_mat[keep, , drop = FALSE]
+  
+  list(
+    population = population2,
+    obj_mat = obj_mat2
+  )
+}
+
+refill_population <- function(population,
+                              candidate_genes,
+                              target_size,
+                              min_size = 1,
+                              max_size = 10) {
+  
+  keys <- vapply(population, panel_key, character(1))
+  key_set <- new.env(parent = emptyenv())
+  
+  for (k in keys) {
+    assign(k, TRUE, envir = key_set)
+  }
+  
+  while (length(population) < target_size) {
+    panel <- create_random_panel(candidate_genes, min_size, max_size)
+    key <- panel_key(panel)
+    
+    if (!exists(key, envir = key_set, inherits = FALSE)) {
+      population[[length(population) + 1]] <- panel
+      assign(key, TRUE, envir = key_set)
+    }
+  }
+  
+  population
+}
+
+# TEST
+cluster_labels <- scrna_metadata_patient$celltype_major
+target_cluster <- "Cancer Epithelial"
+gene_names <- rownames(scrna_data_matrix_patient)
+
+gene_panel1 <- create_random_panel(gene_names)
+gene_panel2 <- create_random_panel(gene_names)
+evaluate_panel(gene_panel2, scrna_data_matrix_patient, cluster_labels, target_cluster)
+
+# Decrease search space by clearing obvious candidates.
+cluster_labels <- scrna_metadata_patient$celltype_major
+target_cluster <- "Cancer Epithelial"
+target_cells <- colnames(scrna_data_matrix_patient)[cluster_labels == target_cluster]
+selected_genes <- Matrix::rowMeans(scrna_data_matrix_patient[, target_cells]) > 10
+
+# option 1
+candidate_genes <- rownames(scrna_data_matrix_patient)[selected_genes]
+
+# option 2
+candidate_genes <- rownames(scrna_data_matrix_patient)
+res <- run_nsga2(
+  expression_matrix = scrna_data_matrix_patient,
+  cluster_labels = cluster_labels,
+  target_cluster = target_cluster,
+  candidate_genes = candidate_genes,
+  population_size = 100,
+  generations = 1000,
+  min_panel_size = 1,
+  max_panel_size = 25,
+  mutation_rate = 0.4,
+  seed = 42)
+
+
+library(profvis)
+profvis({
+  result <- run_nsga2(
+      expression_matrix = scrna_data_matrix_patient,
+      cluster_labels = cluster_labels,
+      target_cluster = target_cluster,
+      candidate_genes = candidate_genes,
+      population_size = 40,
+      generations = 2,
+      min_panel_size = 2,
+      max_panel_size = 10,
+      mutation_rate = 0.3,
+      seed = 42
+      )
+})
+
+plot_pareto_front_live <- function(obj_mat, fronts, gen) {
+  
+  front1 <- fronts[[1]]
+  
+  separation <- obj_mat[, "separation"]
+  coverage_uniformity <- obj_mat[, "coverage_uniformity"]
+  panel_size <- -obj_mat[, "interpretability"]
+  
+  old_par <- par(mfrow = c(1, 2))
+  on.exit(par(old_par))
+  
+  plot(
+    separation,
+    coverage_uniformity,
+    pch = 16,
+    col = "grey70",
+    xlab = "Separation",
+    ylab = "Detection × Uniformity",
+    main = paste("Gen", gen, "- Quality Trade-off")
+  )
+  
+  points(
+    separation[front1],
+    coverage_uniformity[front1],
+    pch = 16,
+    col = "red"
+  )
+  
+  plot(
+    panel_size,
+    separation,
+    pch = 16,
+    col = "grey70",
+    xlab = "Panel size",
+    ylab = "Separation",
+    main = paste("Gen", gen, "- Size Trade-off")
+  )
+  
+  points(
+    panel_size[front1],
+    separation[front1],
+    pch = 16,
+    col = "red"
+  )
+}
+
+save_generation_summary <- function(
+  population,
+  obj_mat,
+  fronts,
+  gen,
+  out_dir = "pareto_frames") {
+  if (!dir.exists(out_dir)) dir.create(out_dir)
+  
+  png(
+    filename = file.path(out_dir, sprintf("pareto_gen_%04d.png", gen)),
+    width = 900,
+    height = 450
+  )
+  
+  plot_pareto_front_live(obj_mat, fronts, gen)
+  
+  dev.off()
+
+  summary_file <- file.path(out_dir, sprintf("pareto_gen_%03d.txt", gen))
+  sink(summary_file)
+  print("---- Generation Number ----")
+  print(gen)
+  print("---- Objectives ----")
+  print(obj_mat)
+  print("---- Fronts ----")
+  print(fronts)
+  print("---- Population ----")
+  print(population)
+  sink()
+}
+
+
+
+# checkpoint implementation
+save_ea_checkpoint <- function(checkpoint_file, state)
+{
+  tmp_file <- paste0(checkpoint_file, ".tmp")
+  saveRDS(state, tmp_file)
+  file.rename(tmp_file, checkpoint_file)
+}
+
+load_ea_checkpoint <- function(checkpoint_file)
+{
+  readRDS(checkpoint_file)
+}
+
+
+# heatmap implementation
+count_gene_usage <- function(population, candidate_genes, binary = FALSE) {
+  counts <- integer(length(candidate_genes))
+  names(counts) <- candidate_genes
+  
+  for (panel in population) {
+    if (length(panel) > 0) {
+      counts[panel] <- counts[panel] + 1L
+    }
+  }
+  
+  if (binary) {
+    counts <- as.integer(counts > 0)
+    names(counts) <- candidate_genes
+  }
+  
+  counts
+}
+
+init_trace_matrix <- function(candidate_genes) {
+  matrix(
+    0L,
+    nrow = length(candidate_genes),
+    ncol = 0,
+    dimnames = list(candidate_genes, NULL)
+  )
+}
+
+append_trace_column <- function(trace_mat, counts, gen_name = NULL) {
+  # counts should be a named vector: names = genes
+  new_col <- integer(nrow(trace_mat))
+  names(new_col) <- rownames(trace_mat)
+  
+  common <- intersect(names(counts), rownames(trace_mat))
+  new_col[common] <- counts[common]
+  
+  if (is.null(gen_name)) {
+    gen_name <- paste0("gen_", ncol(trace_mat) + 1)
+  }
+  
+  trace_mat <- cbind(trace_mat, new_col)
+  colnames(trace_mat)[ncol(trace_mat)] <- gen_name
+  
+  trace_mat
+}
+
+cumulative_touched <- function(trace_mat) {
+  touched <- rep(FALSE, nrow(trace_mat))
+  out <- numeric(ncol(trace_mat))
+  
+  for (g in seq_len(ncol(trace_mat))) {
+    touched <- touched | (trace_mat[, g] > 0)
+    out[g] <- sum(touched)
+  }
+  
+  out
+}
+
+plot_cumulative_touched <- function(trace_offspring, trace_population, trace_front1, out_dir = "pareto_frames")
+{
+  cum_offspring <- cumulative_touched(trace_offspring)
+  cum_population <- cumulative_touched(trace_population)
+  cum_front1 <- cumulative_touched(trace_front1)
+
+  png(
+    filename = file.path(out_dir, "cumutative_touched.png"),
+    width = 450,
+    height = 450
+  )
+
+  plot(
+    cum_offspring,
+    type = "l",
+    xlab = "Generation",
+    ylab = "Cumulative unique genes touched",
+    main = "Search-space gene coverage",
+    ylim = c(0, nrow(trace_offspring))
+  )
+
+  lines(cum_population, lty = 2)
+  lines(cum_front1, lty = 3)
+
+  legend(
+    "bottomright",
+    legend = c("offspring", "surviving population", "Pareto Front 1"),
+    lty = c(1, 2, 3),
+    bty = "n"
+  )
+  
+  dev.off()
+}
+
+```

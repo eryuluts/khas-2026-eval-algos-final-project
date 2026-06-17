@@ -1,0 +1,506 @@
+[1] "---- Generation Number ----"
+[1] 3
+[1] "---- Objectives ----"
+       separation coverage_uniformity interpretability
+  [1,]  0.5415709          0.55552287               -6
+  [2,]  0.6386458          0.53353411               -1
+  [3,]  0.5715159          0.56048270               -8
+  [4,]  0.7022261          0.53334013               -3
+  [5,]  0.7068169          0.50769090               -4
+  [6,]  0.3550632          0.55203388               -5
+  [7,]  0.7987126          0.50572059               -3
+  [8,]  0.5573946          0.56123317              -11
+  [9,]  0.5728067          0.55568628               -7
+ [10,]  0.6941232          0.46934603               -1
+ [11,]  0.3700855          0.56253156              -11
+ [12,]  0.8160071          0.42200895               -1
+ [13,]  0.4960078          0.56308780              -16
+ [14,]  0.6076808          0.55450720              -13
+ [15,]  0.6464707          0.54772964              -10
+ [16,]  0.6688711          0.54537414               -4
+ [17,]  0.5869098          0.54994814               -2
+ [18,]  0.7048082          0.52958747               -4
+ [19,]  0.6993039          0.54424545               -3
+ [20,]  0.7745706          0.46375790               -1
+ [21,]  0.6534100          0.52018336               -2
+ [22,]  0.8258301          0.01731166               -1
+ [23,]  0.4717468          0.51809319               -1
+ [24,]  0.3323095          0.53142213               -1
+ [25,]  0.5466560          0.55595199               -9
+ [26,]  0.4638997          0.55856468              -10
+ [27,]  0.5099940          0.55681838              -12
+ [28,]  0.4499780          0.55938300              -14
+ [29,]  0.5272532          0.55640490              -20
+ [30,]  0.5021125          0.55796876              -17
+ [31,]  0.4267954          0.56094638              -11
+ [32,]  0.3839610          0.55475112               -7
+ [33,]  0.4938745          0.55206841               -7
+ [34,]  0.4795026          0.55304853               -7
+ [35,]  0.4271534          0.56264086              -23
+ [36,]  0.4318049          0.56088554              -19
+ [37,]  0.4880352          0.55890704              -22
+ [38,]  0.4828010          0.55797854              -17
+ [39,]  0.4370592          0.55962479              -25
+ [40,]  0.4317891          0.56071603              -18
+ [41,]  0.4358879          0.56002206              -18
+ [42,]  0.4597818          0.55954799              -25
+ [43,]  0.3547768          0.56111091              -18
+ [44,]  0.6498464          0.54469839               -6
+ [45,]  0.5373907          0.54463403               -4
+ [46,]  0.5543096          0.53741235               -2
+ [47,]  0.5566491          0.54533832               -5
+ [48,]  0.5481771          0.54704455              -11
+ [49,]  0.5312321          0.54441878               -2
+ [50,]  0.2893833          0.54916638               -4
+ [51,]  0.5592231          0.54801403              -14
+ [52,]  0.6883865          0.54246708               -3
+ [53,]  0.6923475          0.52955315               -6
+ [54,]  0.6342766          0.44255168               -1
+ [55,]  0.5928930          0.45856193               -1
+ [56,]  0.6433519          0.50804954               -2
+ [57,]  0.5556331          0.51232168               -2
+ [58,]  0.3089079          0.52952767               -1
+ [59,]  0.5438622          0.54914012              -18
+ [60,]  0.5318611          0.54899135              -12
+ [61,]  0.5381404          0.55240487              -13
+ [62,]  0.5159217          0.55467376              -14
+ [63,]  0.4557923          0.55538275              -13
+ [64,]  0.5035515          0.55658649              -16
+ [65,]  0.4435574          0.55472847              -12
+ [66,]  0.4841537          0.55271860              -13
+ [67,]  0.3517941          0.55783368              -11
+ [68,]  0.4049348          0.55602286              -14
+ [69,]  0.3616671          0.55376207               -8
+ [70,]  0.4912332          0.54549517               -8
+ [71,]  0.3718514          0.55144369               -8
+ [72,]  0.4199306          0.55088291               -8
+ [73,]  0.4221260          0.54895839               -9
+ [74,]  0.4135916          0.54904542               -7
+ [75,]  0.4551316          0.54904976              -12
+ [76,]  0.4742678          0.55689054              -22
+ [77,]  0.3967903          0.55693531              -17
+ [78,]  0.4300253          0.55674336              -18
+ [79,]  0.4123748          0.55926290              -19
+ [80,]  0.4173669          0.55750755              -24
+ [81,]  0.4068208          0.55988025              -24
+ [82,]  0.6313995          0.54395336               -6
+ [83,]  0.5243822          0.54447749               -9
+ [84,]  0.5130496          0.54473687               -9
+ [85,]  0.4596862          0.54502067               -7
+ [86,]  0.5088572          0.52503065               -2
+ [87,]  0.5535229          0.54628837              -17
+ [88,]  0.6380020          0.54184631              -14
+ [89,]  0.6016193          0.54233370               -3
+ [90,]  0.6379462          0.54107221               -5
+ [91,]  0.6874364          0.52282054               -3
+ [92,]  0.6883619          0.52872876               -5
+ [93,]  0.6645941          0.53620271               -6
+ [94,]  0.5412570          0.45266736               -1
+ [95,]  0.6268366          0.43189767               -2
+ [96,]  0.3164576          0.55248312              -10
+ [97,]  0.4008879          0.55878202              -20
+ [98,]  0.4084263          0.55669942              -24
+ [99,]  0.4934235          0.50048603               -2
+[100,]  0.6620920          0.45583657               -3
+[1] "---- Fronts ----"
+[[1]]
+ [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22
+
+[[2]]
+ [1] 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47
+[26] 48 49 50 51 52 53 54 55 56 57
+
+[[3]]
+ [1] 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82
+[26] 83 84 85 86 87 88 89 90 91 92 93 94 95
+
+[[4]]
+[1]  96  97  98  99 100
+
+[1] "---- Population ----"
+[[1]]
+[1] "ARF5"   "NDUFS5" "ABRACL" "RPS27"  "COX5B"  "UBC"   
+
+[[2]]
+[1] "RPLP2"
+
+[[3]]
+[1] "NDUFB2"   "RPS25"    "PABPC1"   "RPS29"    "HSP90AB1" "MLF2"     "RPL30"   
+[8] "TAGLN2"  
+
+[[4]]
+[1] "YWHAB"  "PABPC1" "MGST1" 
+
+[[5]]
+[1] "CCNI"   "NUCKS1" "TPI1"   "TUBA1B"
+
+[[6]]
+[1] "OST4"     "RPL8"     "RPL23A"   "PPDPF"    "HSP90AA1"
+
+[[7]]
+[1] "ABRACL" "STRAP"  "PRDX2" 
+
+[[8]]
+ [1] "NDUFB2"   "MLF2"     "TAGLN2"   "RPS25"    "GSTP1"    "HSP90AB1"
+ [7] "ALDOA"    "RPL24"    "PABPC1"   "RPL30"    "RPS29"   
+
+[[9]]
+[1] "CCNI"   "FKBP4"  "FTH1"   "RPS12"  "CALR"   "PABPC1" "PTMA"  
+
+[[10]]
+[1] "NDUFS5"
+
+[[11]]
+ [1] "BRK1"   "TPT1"   "SRP14"  "EEF2"   "MGST3"  "PTGES3" "GNAS"   "STRAP" 
+ [9] "RPL12"  "ATP5A1" "RPL28" 
+
+[[12]]
+[1] "SDHC"
+
+[[13]]
+ [1] "HSP90AA1" "UBC"      "GNG5"     "HNRNPA1"  "MRPL51"   "ATP5G3"  
+ [7] "TPT1"     "COX4I1"   "RPS16"    "MYC"      "YBX1"     "FKBP4"   
+[13] "RPL30"    "RPS5"     "PTMS"     "UFC1"    
+
+[[14]]
+ [1] "MLF2"     "RPS2"     "PABPC1"   "RPL30"    "RPS29"    "OST4"    
+ [7] "TAGLN2"   "NDUFB2"   "RPL23A"   "MGST1"    "HSP90AB1" "RPS25"   
+[13] "RPS12"   
+
+[[15]]
+ [1] "RPL23A"    "ATP5A1"    "MTRNR2L12" "RPS12"     "PTGES3"    "ARF1"     
+ [7] "EIF3F"     "COX7A2"    "MGST1"     "SLC25A6"  
+
+[[16]]
+[1] "H3F3A"  "COX4I1" "FKBP4"  "UBA52" 
+
+[[17]]
+[1] "MDH2"  "RPL22"
+
+[[18]]
+[1] "TPI1"   "TUBA1B" "RPLP2"  "NUCKS1"
+
+[[19]]
+[1] "RPLP2" "HDAC2" "KIF5B"
+
+[[20]]
+[1] "PRDX6"
+
+[[21]]
+[1] "UQCRB" "MDH2" 
+
+[[22]]
+[1] "FDCSP"
+
+[[23]]
+[1] "RPS26"
+
+[[24]]
+[1] "RPS8"
+
+[[25]]
+[1] "ATP5B"   "RPS11"   "RPL30"   "HNRNPA1" "FKBP4"   "ABRACL"  "RPS27"  
+[8] "MRPL51"  "RPS19"  
+
+[[26]]
+ [1] "GABARAP" "RPS5"    "ATP5G3"  "UFC1"    "TPT1"    "PTMS"    "ILF2"   
+ [8] "RPL7"    "GNG5"    "NDUFS5" 
+
+[[27]]
+ [1] "HDAC2"  "RPL37"  "PTMA"   "RPS14"  "RPL22"  "PABPC1" "RPS12"  "CLDN4" 
+ [9] "PERP"   "FTH1"   "MLF2"   "ABRACL"
+
+[[28]]
+ [1] "HNRNPA1" "EEF1B2"  "TPT1"    "GNAS"    "UBA52"   "MGST1"   "RPS3A"  
+ [8] "NDUFB9"  "SRP14"   "RPS25"   "RPSA"    "EEF2"    "CALR"    "ATP5A1" 
+
+[[29]]
+ [1] "MYC"     "H3F3A"   "FAU"     "SOX4"    "PFN1"    "KRT7"    "ABRACL" 
+ [8] "CALR"    "TPT1"    "PRDX1"   "MYL12A"  "UCHL1"   "S100A11" "CCNI"   
+[15] "ARF5"    "RPL24"   "PABPC1"  "HMGN1"   "COX4I1"  "PHLDA2" 
+
+[[30]]
+ [1] "TUBA1B" "RPS12"  "MGST1"  "GNAS"   "STRAP"  "NDUFB9" "RPS4X"  "RPS3A" 
+ [9] "CALR"   "SRP14"  "SDHC"   "CD24"   "EEF1B2" "PTGES3" "ATP5A1" "TPT1"  
+[17] "RPSA"  
+
+[[31]]
+ [1] "SHFM1"     "NDUFS5"    "MT-ND5"    "YWHAB"     "PCBP2"     "RPL37"    
+ [7] "PABPC1"    "TPT1"      "RPL36"     "MTRNR2L12" "UFC1"     
+
+[[32]]
+[1] "ACTB"  "GDI2"  "CALM2" "UCHL1" "SDHC"  "RPS15" "RPL30"
+
+[[33]]
+[1] "MDH2"  "RPS11" "UQCRB" "SOX4"  "TPI1"  "RPL39" "PPIA" 
+
+[[34]]
+[1] "UCHL1"  "PPDPF"  "SDHC"   "RPL8"   "RPL23A" "CCT3"   "UQCRH" 
+
+[[35]]
+ [1] "CSTB"     "UQCRH"    "FTH1"     "COX4I1"   "HSP90AB1" "RPS16"   
+ [7] "TUBA1A"   "ATP5B"    "PRDX2"    "RPS27"    "GNB2L1"   "RPL34"   
+[13] "RPL30"    "FKBP4"    "MYL12B"   "RPL18"    "RPS19"    "RPL39"   
+[19] "HMGB1"    "ABRACL"   "CRABP1"   "RPL27A"   "RPS29"   
+
+[[36]]
+ [1] "RPS11"   "HNRNPA1" "RPL34"   "PTMS"    "PTGES3"  "ATP5B"   "RPS19"  
+ [8] "RPL27A"  "MRPL51"  "UBC"     "RPL9"    "ABRACL"  "ACTB"    "COX4I1" 
+[15] "RPS16"   "MYL12B"  "FKBP4"   "RPL30"   "RPS27"  
+
+[[37]]
+ [1] "LDHB"     "ENO1"     "UQCRB"    "ALDOA"    "FKBP4"    "RPL37A"  
+ [7] "MARCKSL1" "TMSB10"   "HSP90AA1" "RPL30"    "RPL28"    "MYC"     
+[13] "RPS18"    "MUCL1"    "EEF1A1"   "RPL36"    "PRDX1"    "DBI"     
+[19] "APOE"     "SSR2"     "RPL7"     "RPS19"   
+
+[[38]]
+ [1] "EEF2"   "RPS12"  "STRAP"  "UBC"    "RPS4X"  "CD24"   "SDHC"   "RPSA"  
+ [9] "NDUFB9" "RPS3A"  "TPT1"   "MGST1"  "TUBA1B" "ATP5A1" "PFDN5"  "CCT3"  
+[17] "PTGES3"
+
+[[39]]
+ [1] "NDUFB2" "RPS11"  "UQCRB"  "PHLDA2" "RPL30"  "NDUFS5" "EIF3E"  "EIF3H" 
+ [9] "PABPC1" "RPL19"  "RPS29"  "SERF2"  "RPLP0"  "RPL6"   "TM4SF1" "GPX4"  
+[17] "RPS25"  "EEF1B2" "RPS2"   "SRP14"  "TUBA1A" "PEBP1"  "TAGLN2" "ATP5G3"
+[25] "RPS3A" 
+
+[[40]]
+ [1] "OST4"     "TPT1"     "CALR"     "HNRNPA1"  "RPS25"    "SRP14"   
+ [7] "UBA52"    "PPDPF"    "HSP90AA1" "RPSA"     "MGST1"    "NDUFB9"  
+[13] "ATP5A1"   "GNAS"     "RPL23A"   "RPL8"     "RPS3A"    "EEF1B2"  
+
+[[41]]
+ [1] "GPX4"      "EIF3H"     "RPS3A"     "RPS19"     "TUBB"      "COX4I1"   
+ [7] "PFN1"      "HNRNPA2B1" "ATP5J2"    "GDI2"      "DSC2"      "PEBP1"    
+[13] "TXN"       "RPL35"     "RPL19"     "SRP14"     "MRPL51"    "RPS11"    
+
+[[42]]
+ [1] "RPS11"     "EEF2"      "MGST1"     "NDUFB9"    "PFDN5"     "GPX4"     
+ [7] "RPL19"     "PFN1"      "PEBP1"     "ATP5A1"    "COX4I1"    "SERF2"    
+[13] "CD24"      "TPT1"      "EEF1B2"    "CCT3"      "RPS3A"     "SDHC"     
+[19] "PTGES3"    "SRP14"     "RPS12"     "UQCRB"     "HNRNPA2B1" "RPS4X"    
+[25] "H2AFZ"    
+
+[[43]]
+ [1] "FTH1"      "RPL12"     "PTGES3"    "RPS26"     "COMMD6"    "MGST3"    
+ [7] "ILF2"      "EEF1D"     "RPL23A"    "OST4"      "RPS4X"     "MYC"      
+[13] "HMGN1"     "RPS11"     "ARF1"      "MTRNR2L12" "H3F3A"     "RPL18"    
+
+[[44]]
+[1] "CCNI"   "RPL15"  "VIM"    "RPS12"  "H3F3A"  "SNRPD2"
+
+[[45]]
+[1] "RPLP0" "CSTB"  "DSC2"  "PTMS" 
+
+[[46]]
+[1] "RPLP2" "RPS26"
+
+[[47]]
+[1] "UBC"    "CCND1"  "RPS27"  "COX5B"  "NDUFS5"
+
+[[48]]
+ [1] "TUBA1B" "PHB2"   "MIF"    "RPL6"   "RPS12"  "RPS9"   "RPL37"  "VIM"   
+ [9] "RPL15"  "SNRPD2" "H3F3A" 
+
+[[49]]
+[1] "RPL22"   "SLC25A6"
+
+[[50]]
+[1] "ACTB"   "RPS27"  "COX4I1" "RPS11" 
+
+[[51]]
+ [1] "STRAP"  "ABRACL" "PHB2"   "SNRPD2" "MIF"    "RPS12"  "H3F3A"  "RPL6"  
+ [9] "PRDX2"  "RPS9"   "VIM"    "RPL37"  "RPL15"  "TUBA1B"
+
+[[52]]
+[1] "PABPC1" "NDUFB2" "ATP5C1"
+
+[[53]]
+[1] "ARF1"   "EIF3F"  "TXN"    "CCND1"  "SNRPD2" "PHB2"  
+
+[[54]]
+[1] "ATP5B"
+
+[[55]]
+[1] "EIF3H"
+
+[[56]]
+[1] "ILF2"   "COMMD6"
+
+[[57]]
+[1] "DSC2"   "RPL23A"
+
+[[58]]
+[1] "RPLP1"
+
+[[59]]
+ [1] "GABARAP" "SOX4"    "RPS15"   "ATP5B"   "TPI1"    "TUBA1B"  "GNAS"   
+ [8] "RPS11"   "MDH2"    "YWHAB"   "RPL13A"  "UQCRB"   "ARF1"    "TXN"    
+[15] "TUBA1A"  "STRAP"   "IER2"    "MT-ND5" 
+
+[[60]]
+ [1] "UCHL1"    "RPL6"     "RPL14"    "DSC2"     "C12orf57" "YWHAQ"   
+ [7] "STRAP"    "PRDX2"    "ABRACL"   "SHFM1"    "ARF5"     "UQCRH"   
+
+[[61]]
+ [1] "ATP5B"   "RPSA"    "EEF2"    "EEF1B2"  "CALR"    "GNAS"    "MGST1"  
+ [8] "RPS25"   "UBA52"   "SRP14"   "HNRNPA1" "ATP5A1"  "SUMO2"  
+
+[[62]]
+ [1] "ABRACL" "FTH1"   "RPS14"  "CCNI"   "PERP"   "RPL22"  "TPI1"   "NUCKS1"
+ [9] "MLF2"   "RPL37"  "HDAC2"  "CLDN4"  "RPS12"  "TUBA1B"
+
+[[63]]
+ [1] "TPT1"   "MYC"    "MYL12A" "HMGN1"  "ATP5G3" "ILF2"   "SOX4"   "RPS15A"
+ [9] "ABRACL" "CALR"   "RPSA"   "UFC1"   "COMMD6"
+
+[[64]]
+ [1] "FKBP4"  "TPT1"   "KRT7"   "COX4I1" "RPL5"   "ARF5"   "MDH2"   "ABRACL"
+ [9] "HMGN1"  "PFN1"   "SOX4"   "MYL12A" "FAU"    "UCHL1"  "H3F3A"  "PRDX1" 
+
+[[65]]
+ [1] "PSMA7"    "KIF5B"    "TUBA1B"   "FTH1"     "ATP5G3"   "RPL8"    
+ [7] "NDUFB2"   "NDUFB9"   "MARCKSL1" "RPL23A"   "RPL13A"   "RPSA"    
+
+[[66]]
+ [1] "TPI1"     "PTMS"     "CLDN3"    "RPLP2"    "GABARAP"  "SOX4"    
+ [7] "COMMD6"   "RPS15A"   "ILF2"     "HSP90AA1" "TPT1"     "MYC"     
+[13] "PHB2"    
+
+[[67]]
+ [1] "EEF1D"  "RPS11"  "RPS4X"  "RPS26"  "MYC"    "FTH1"   "COMMD6" "ILF2"  
+ [9] "ARF1"   "H3F3A"  "RPL18" 
+
+[[68]]
+ [1] "UFC1"     "HSPD1"    "COMMD6"   "PTMS"     "TPT1"     "GABARAP" 
+ [7] "RPS5"     "SOX4"     "HSP90AA1" "ATP5G3"   "RPS15A"   "RPL7"    
+[13] "RPS11"    "LAPTM4A" 
+
+[[69]]
+[1] "RPS25"  "EEF2"   "TPT1"   "RPS18"  "NDUFB9" "RPSA"   "STRAP"  "CALR"  
+
+[[70]]
+[1] "EEF1D"   "GAPDH"   "SDHC"    "MALAT1"  "HNRNPA1" "RPLP2"   "UBA52"  
+[8] "GPX4"   
+
+[[71]]
+[1] "GSTP1"   "PPDPF"   "RPL11"   "RPS5"    "S100A11" "RPL5"    "RPL19"  
+[8] "RPS26"  
+
+[[72]]
+[1] "RPL12"     "HMGN1"     "OST4"      "MGST1"     "MTRNR2L12" "PTGES3"   
+[7] "RPL23A"    "MGST3"    
+
+[[73]]
+[1] "RPS15"  "EIF3H"  "STRAP"  "ATP5B"  "MT-ND5" "TXN"    "RPL37A" "YWHAB" 
+[9] "RPL13A"
+
+[[74]]
+[1] "RPLP1" "RPL14" "MYC"   "CALR"  "RPSA"  "HMGN1" "GPX4" 
+
+[[75]]
+ [1] "DYNLL1" "UCHL1"  "RPL19"  "RPL30"  "GDI2"   "RPS15"  "FKBP4"  "PRDX6" 
+ [9] "GNAS"   "RPL22"  "MT-ND2" "RPL37" 
+
+[[76]]
+ [1] "RPS5"     "UFC1"     "HSPD1"    "GNG5"     "RPSA"     "YBX1"    
+ [7] "TPT1"     "ILF2"     "CLDN3"    "SOX4"     "ATP5G3"   "COX7A2"  
+[13] "RPS11"    "RPL7"     "MYC"      "GABARAP"  "MYL12A"   "PTMS"    
+[19] "RPS15A"   "COMMD6"   "HSP90AA1" "TPI1"    
+
+[[77]]
+ [1] "EIF3H"     "RPS11"     "UBC"       "MGST1"     "SERF2"     "RPL19"    
+ [7] "GPX4"      "UQCRB"     "SRP14"     "NDUFS5"    "RPS3A"     "PHLDA2"   
+[13] "HNRNPA2B1" "PFN1"      "PEBP1"     "COX4I1"    "EEF1B2"   
+
+[[78]]
+ [1] "PFDN5"  "NDUFB9" "ATP5A1" "RPS18"  "STRAP"  "CD24"   "RPSA"   "RPS25" 
+ [9] "TUBA1B" "RPS3A"  "SDHC"   "UBC"    "RPS4X"  "CALR"   "CCT3"   "RPS12" 
+[17] "EEF2"   "TPT1"  
+
+[[79]]
+ [1] "RPL9"   "ABRACL" "RPS16"  "RPL34"  "COX4I1" "RPL27A" "COX5B"  "NDUFS5"
+ [9] "RPS19"  "CCND1"  "PTGES3" "PTMS"   "ACTB"   "RPS11"  "UBC"    "MRPL51"
+[17] "RPL30"  "MYL12B" "NPM1"  
+
+[[80]]
+ [1] "ABRACL"   "RPS27"    "ATP5B"    "GDI2"     "GNB2L1"   "RPS29"   
+ [7] "CSTB"     "CRABP1"   "RPS15"    "RPL18"    "RPS19"    "MYL12B"  
+[13] "RPL34"    "HSP90AB1" "UCHL1"    "RPS16"    "UQCRH"    "RPL27A"  
+[19] "COX4I1"   "TUBA1A"   "RPL39"    "PRDX2"    "FKBP4"    "SDHC"    
+
+[[81]]
+ [1] "CSTB"     "COX4I1"   "PTGES3"   "RPL39"    "RPL9"     "HNRNPA1" 
+ [7] "RPS11"    "MRPL51"   "FKBP4"    "MYL12B"   "RPL27A"   "UQCRH"   
+[13] "PRDX2"    "ACTB"     "CRABP1"   "RPS19"    "HMGB1"    "RPS29"   
+[19] "FTH1"     "HSP90AB1" "TUBA1A"   "RPS27"    "RPL34"    "ATP5B"   
+
+[[82]]
+[1] "RPS26" "MIF"   "RPL15" "H3F3A" "VIM"   "RPS12"
+
+[[83]]
+[1] "MALAT1"  "SDHC"    "UBA52"   "EEF1D"   "TMSB10"  "GAPDH"   "MT-ND1" 
+[8] "HNRNPA1" "GPX4"   
+
+[[84]]
+[1] "CALR"    "RPS7"    "RPL24"   "PABPC1"  "FKBP4"   "MYC"     "S100A11"
+[8] "CCNI"    "HMGN1"  
+
+[[85]]
+[1] "PFN1"   "RPL37A" "ATP5B"  "EIF3H"  "MT-ND5" "TXN"    "UBC"   
+
+[[86]]
+[1] "RPL23A" "COX5B" 
+
+[[87]]
+ [1] "EIF3F"  "ARF1"   "ATP5J2" "FDCSP"  "CCND1"  "RPS7"   "EEF2"   "COX7A2"
+ [9] "RPS12"  "ATP5A1" "RPS25"  "TXN"    "RPS19"  "RPS28"  "RPL10A" "ATP5B" 
+[17] "GNG5"  
+
+[[88]]
+ [1] "ATP5A1"  "MDH2"    "RPS11"   "TUBA1B"  "GABARAP" "SOX4"    "IER2"   
+ [8] "GNAS"    "TPI1"    "ARF1"    "UQCRB"   "ATP5B"   "MT-ND5"  "TUBA1A" 
+
+[[89]]
+[1] "RPS12"  "COX7A2" "RPS19" 
+
+[[90]]
+[1] "RPL23A" "RPS2"   "MGST1"  "OST4"   "RPS12" 
+
+[[91]]
+[1] "DYNLL1" "OST4"   "FKBP4" 
+
+[[92]]
+[1] "STRAP"  "PRDX2"  "ATP5A1" "ATP5B"  "UQCRB" 
+
+[[93]]
+[1] "MGST1"   "HNRNPA1" "RPSA"    "CALR"    "STRAP"   "NDUFS5" 
+
+[[94]]
+[1] "TMA7"
+
+[[95]]
+[1] "FDCSP" "RPL22"
+
+[[96]]
+ [1] "RPL18A" "RPL14"  "STRAP"  "RPL5"   "TAGLN2" "RPL18"  "RPLP1"  "RPS15" 
+ [9] "BRK1"   "RPS24" 
+
+[[97]]
+ [1] "ABRACL"    "YBX1"      "PFN1"      "MGST1"     "TPT1"      "RPS13"    
+ [7] "NDUFB9"    "HSPE1"     "H3F3A"     "ATP5A1"    "ILF2"      "RPS4X"    
+[13] "HNRNPA2B1" "SLC25A6"   "RPL29"     "PTGES3"    "TUBA1B"    "RHOA"     
+[19] "UBC"       "RPL35"    
+
+[[98]]
+ [1] "RPS27"  "FDCSP"  "COX4I1" "RPS16"  "RPL39"  "RPL27A" "MYL12B" "EIF3H" 
+ [9] "RPL11"  "PCBP2"  "STRAP"  "UCHL1"  "ATP5B"  "TUBA1A" "CSTB"   "RPL15" 
+[17] "RPS19"  "HMGB1"  "H2AFZ"  "RPS5"   "UQCRH"  "GNB2L1" "FTH1"   "RPS2"  
+
+[[99]]
+[1] "PPIA"   "NDUFB2"
+
+[[100]]
+[1] "MT-ND5" "CENPW"  "UQCRB" 
+
